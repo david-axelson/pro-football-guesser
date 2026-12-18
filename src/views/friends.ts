@@ -11,7 +11,7 @@ export function friendsStrip(): string {
       <form class="join" id="join" novalidate>
         <label for="code" class="sr-only">Game code</label>
         <input id="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
-          spellcheck="false" maxlength="4" placeholder="CODE" aria-describedby="join-err">
+          spellcheck="false" maxlength="5" placeholder="CODE" aria-describedby="join-err">
         <button type="submit">Join</button>
       </form>
       ${last ? `<a class="rejoin" href="/g/${esc(last)}" data-link>Back to game ${esc(last)}</a>` : ""}
@@ -30,8 +30,9 @@ export function wireFriendsStrip(root: HTMLElement, ctx: Ctx) {
   root.querySelector<HTMLFormElement>("#join")!.addEventListener("submit", (e) => {
     e.preventDefault();
     const code = input.value.trim().toUpperCase();
-    if (!/^[A-Z]{4}$/.test(code)) {
-      err.textContent = "Game codes are 4 letters.";
+    // New codes are 5 letters; games started before the change still have 4.
+    if (!/^[A-Z]{4,5}$/.test(code)) {
+      err.textContent = "Game codes are 5 letters.";
       err.hidden = false;
       input.focus();
       return;

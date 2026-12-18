@@ -32,7 +32,7 @@ function route() {
   current = new AbortController();
   const ctx: Ctx = { ...base, signal: current.signal, go };
   const path = location.pathname;
-  const game = path.match(/^\/g\/([A-Za-z]{4})\/?$/);
+  const game = path.match(/^\/g\/([A-Za-z]{4,5})\/?$/);
   window.scrollTo(0, 0);
 
   if (game) {

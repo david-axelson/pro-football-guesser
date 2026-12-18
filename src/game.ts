@@ -136,7 +136,6 @@ export async function loadGame(
 export type BoardGuess = Omit<GuessResult, "player_id"> & { player_id: string | null };
 
 export type ScoreboardPlayer = {
-  uid: string;
   me: boolean;
   nickname: string;
   is_host: boolean;
@@ -180,7 +179,11 @@ export async function createGame(
 export async function joinGame(db: SupabaseClient, code: string, nickname: string): Promise<string> {
   const { data, error } = await db.rpc("join_game", { p_code: code, p_nickname: nickname });
   if (error) fail(error);
-  return (data as { game_id: string }).game_id;
+  const r = data as { game_id?: string; error?: string };
+  if (!r.game_id) {
+    throw new GameError("No game with that code. Check the letters, or ask the host for a new one.", "gone");
+  }
+  return r.game_id;
 }
 
 /** The game id if this device already belongs to the game with this code, else null. */

@@ -162,7 +162,7 @@ label { font-weight: 600; }
 }
 .friends h2 { margin: 0 6px 0 0; font-size: 22px; line-height: 1.1; }
 .friends .join { display: flex; gap: 8px; }
-.friends .join input { width: 7.5em; text-transform: uppercase; letter-spacing: 0.2em; }
+.friends .join input { width: 8.5em; text-transform: uppercase; letter-spacing: 0.2em; }
 .friends .rejoin { font-weight: 600; }
 .friends .notice { flex-basis: 100%; margin: 0; }
 .solo-h { margin: 0 0 4px; font-size: 26px; line-height: 1.1; }

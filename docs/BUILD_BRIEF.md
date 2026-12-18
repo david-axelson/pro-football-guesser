@@ -63,7 +63,7 @@ The guessable list is always the full roster, whatever the difficulty.
 
 ## 3. Multiplayer flow
 
-1. **Host creates a game.** Picks difficulty, then either searches for a specific player or taps "random." The host gets a **4-letter code** and a shareable link (`/g/ABCD`).
+1. **Host creates a game.** Picks difficulty, then either searches for a specific player or taps "random." The host gets a **5-letter code** and a shareable link (`/g/ABCDE`). (Codes were 4 letters before the security review; wrong codes are limited to 20 an hour per player, and a host can run at most 5 games at once.)
    - Code alphabet excludes look-alikes (no I, O, 0, 1). Uppercase only; input is case-insensitive.
    - The host chooses whether to play too. If the host picked the player, they spectate.
 2. **Friends join** by entering the code (or opening the link) plus a nickname. No accounts.
