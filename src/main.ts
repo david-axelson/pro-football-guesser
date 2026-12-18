@@ -4,7 +4,6 @@ import { loadPlayers, loadTeams } from "./data";
 import { buildIndex } from "./search";
 import { ensureSession } from "./game";
 import type { Ctx } from "./ctx";
-import { mountHome } from "./views/home";
 import { mountSolo } from "./views/solo";
 import { mountHost } from "./views/host";
 import { mountPlay } from "./views/play";
@@ -39,16 +38,14 @@ function route() {
   if (game) {
     document.title = `Game ${game[1].toUpperCase()} · Pro Football Guesser`;
     mountPlay(view, ctx, game[1]);
-  } else if (path === "/solo") {
-    document.title = "Solo · Pro Football Guesser";
-    mountSolo(view, ctx);
   } else if (path === "/host") {
     document.title = "Host a game · Pro Football Guesser";
     mountHost(view, ctx);
   } else {
+    // The site opens straight into a solo game; /solo and unknown paths land here too.
     if (path !== "/") history.replaceState(null, "", "/");
     document.title = "Pro Football Guesser";
-    mountHome(view, ctx);
+    mountSolo(view, ctx);
   }
 }
 

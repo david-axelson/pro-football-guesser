@@ -2,6 +2,7 @@ import { DIFF_KEY, type Ctx } from "../ctx";
 import type { Player } from "../data";
 import { boardHTML, LEGEND, revealSentence } from "../board";
 import { wireSearch } from "../search";
+import { friendsStrip, wireFriendsStrip } from "./friends";
 import {
   createSoloGame,
   endRound,
@@ -19,6 +20,8 @@ const GAME_KEY = "pfg.solo.game";
 export function mountSolo(root: HTMLElement, ctx: Ctx) {
   root.innerHTML = `
     <main class="wrap">
+      ${friendsStrip()}
+      <h2 class="solo-h">Solo game</h2>
       <div class="bar solo-bar">
         <label for="diff">Secret player from</label>
         <select id="diff">
@@ -99,7 +102,7 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
     S.reveal = await getReveal(ctx.db, S.gameId);
   }
 
-  async function newGame() {
+  async function newGame(focus = true) {
     S.busy = true;
     render();
     say(null);
@@ -117,7 +120,7 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
     } finally {
       S.busy = false;
       render();
-      input.focus();
+      if (focus) input.focus();
     }
   }
 
@@ -179,7 +182,10 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
     return true;
   }
 
+  // On phones, don't pop the keyboard open on arrival; it would cover the page.
+  const touch = matchMedia("(pointer: coarse)").matches;
   diffSel.value = localStorage.getItem(DIFF_KEY) ?? "medium";
+  wireFriendsStrip(root, ctx);
   wireSearch({
     input,
     list: $<HTMLUListElement>("sugg"),
@@ -201,9 +207,9 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
       if (ok) {
         S.busy = false;
         render();
-        if (!S.over) input.focus();
+        if (!S.over && !touch) input.focus();
       } else {
-        newGame();
+        newGame(!touch);
       }
     });
 }
