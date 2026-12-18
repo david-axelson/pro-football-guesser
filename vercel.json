@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)*.md' ':(exclude)prototype' ':(exclude)scripts' ':(exclude).github' ':(exclude)supabase' ':(exclude)data'",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

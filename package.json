@@ -1,0 +1,20 @@
+{
+  "name": "pro-football-guesser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
