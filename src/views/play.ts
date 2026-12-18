@@ -14,6 +14,7 @@ import {
   type ScoreboardPlayer,
 } from "../game";
 import { mountPicker } from "./picker";
+import { shareText, wireShareButton } from "../share";
 
 const POLL_MS = 15000; // safety net in case a live update is missed
 
@@ -180,7 +181,20 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         reveal.hidden = false;
         reveal.innerHTML = `<h2>${winners.length ? `Solved by ${esc(winners.join(", "))}` : "Nobody got it"}</h2>
           <p>${revealSentence(ctx, sb.reveal)}</p>
+          ${iPlay && myGuesses.length ? `<div class="result-actions"><button id="share-result" class="ghost-light" type="button">Share my result</button></div>
+            <textarea id="share-text" class="share-text" readonly hidden aria-label="Your result, ready to copy"></textarea>` : ""}
           ${g.is_host ? "" : `<p class="small">Waiting for the host to start the next round.</p>`}`;
+        if (iPlay && myGuesses.length) {
+          wireShareButton($<HTMLButtonElement>("#share-result"), $<HTMLTextAreaElement>("#share-text"), () =>
+            shareText({
+              guesses: myGuesses,
+              solved: !!mine?.solved,
+              max: g.max_guesses,
+              where: `Game ${code}, round ${g.round}`,
+              url: link,
+            }),
+          );
+        }
       } else {
         reveal.hidden = true;
       }

@@ -3,6 +3,7 @@ import type { Player } from "../data";
 import { boardHTML, LEGEND, revealSentence } from "../board";
 import { wireSearch } from "../search";
 import { friendsStrip, wireFriendsStrip } from "./friends";
+import { shareText, wireShareButton } from "../share";
 import {
   createSoloGame,
   endRound,
@@ -89,8 +90,23 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
             : "Out of guesses";
       result.hidden = false;
       result.innerHTML = `<h2>${heading}</h2><p>${revealSentence(ctx, S.reveal)}</p>
-        <button id="again" type="button">Play again</button>`;
+        <div class="result-actions">
+          <button id="again" type="button">Play again</button>
+          ${S.guesses.length ? `<button id="share" class="ghost-light" type="button">Share result</button>` : ""}
+        </div>
+        <textarea id="share-text" class="share-text" readonly hidden aria-label="Your result, ready to copy"></textarea>`;
       $("again").onclick = () => newGame();
+      if (S.guesses.length) {
+        wireShareButton($<HTMLButtonElement>("share"), $<HTMLTextAreaElement>("share-text"), () =>
+          shareText({
+            guesses: S.guesses,
+            solved: S.over === "win",
+            max: S.maxGuesses,
+            difficulty: diffSel.value as Difficulty,
+            url: `${location.origin}/`,
+          }),
+        );
+      }
     } else {
       result.hidden = true;
     }
