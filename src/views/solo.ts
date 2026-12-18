@@ -4,6 +4,7 @@ import { boardHTML, LEGEND, revealSentence } from "../board";
 import { wireSearch } from "../search";
 import { friendsStrip, wireFriendsStrip } from "./friends";
 import { shareText, wireShareButton } from "../share";
+import { loadHistory, puzzleNumber, stats, todayCentral } from "../daily-stats";
 import {
   createSoloGame,
   endRound,
@@ -21,6 +22,7 @@ const GAME_KEY = "pfg.solo.game";
 export function mountSolo(root: HTMLElement, ctx: Ctx) {
   root.innerHTML = `
     <main class="wrap">
+      ${dailyBanner()}
       ${friendsStrip()}
       <h2 class="solo-h">Solo game</h2>
       <div class="bar solo-bar">
@@ -228,4 +230,21 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
         newGame(!touch);
       }
     });
+}
+
+/** The daily puzzle's entry point at the top of the home page: play it, or how today went. */
+function dailyBanner(): string {
+  const day = todayCentral();
+  const n = puzzleNumber(day);
+  const mine = loadHistory()[day];
+  if (!mine) {
+    return `<a class="daily-banner" href="/daily" data-link>
+      <span><b>Daily puzzle #${n}</b> Same player for everyone today</span>
+      <span class="btn pri">Play today's puzzle</span></a>`;
+  }
+  const s = stats();
+  const how = mine.solved ? `solved in ${mine.guesses}` : "not solved";
+  return `<a class="daily-banner done" href="/daily" data-link>
+      <span><b>Daily puzzle #${n}</b> You ${how}${s.current > 1 ? ` · ${s.current}-day streak` : ""}</span>
+      <span class="btn">See stats</span></a>`;
 }

@@ -20,12 +20,15 @@ export function shareText(opts: {
   max: number;
   /** Solo only; in multiplayer the host may have hand-picked the player. */
   difficulty?: Difficulty;
+  /** Daily only: the puzzle number, shown as "Pro Football Guesser #12". */
+  number?: number;
   /** Multiplayer only: "Game ABCD, round 2". */
   where?: string;
   url: string;
 }) {
   const score = `${opts.solved ? opts.guesses.length : "X"}/${opts.max}`;
-  const head = ["Pro Football Guesser", opts.where, opts.difficulty && LEVEL[opts.difficulty], score].filter(Boolean).join(" · ");
+  const name = opts.number ? `Pro Football Guesser #${opts.number}` : "Pro Football Guesser";
+  const head = [name, opts.where, opts.difficulty && LEVEL[opts.difficulty], score].filter(Boolean).join(" · ");
   const rows = opts.guesses.map((g) => [g.conf, g.div, g.team, g.pos, g.num].map((m) => SQUARE[m]).join(""));
   return [head, ...rows, opts.url].join("\n");
 }

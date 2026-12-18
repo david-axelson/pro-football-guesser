@@ -7,6 +7,7 @@ import type { Ctx } from "./ctx";
 import { mountSolo } from "./views/solo";
 import { mountHost } from "./views/host";
 import { mountPlay } from "./views/play";
+import { mountDaily } from "./views/daily";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `
@@ -38,6 +39,9 @@ function route() {
   if (game) {
     document.title = `Game ${game[1].toUpperCase()} · Pro Football Guesser`;
     mountPlay(view, ctx, game[1]);
+  } else if (path === "/daily") {
+    document.title = "Daily puzzle · Pro Football Guesser";
+    mountDaily(view, ctx);
   } else if (path === "/host") {
     document.title = "Host a game · Pro Football Guesser";
     mountHost(view, ctx);

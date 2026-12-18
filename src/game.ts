@@ -194,6 +194,15 @@ export async function joinGame(db: SupabaseClient, code: string, nickname: strin
   return r.game_id;
 }
 
+export type DailyStart = { game_id: string; day: string; number: number; next_at: string };
+
+/** Opens (or reopens) today's daily puzzle for this player. */
+export async function startDaily(db: SupabaseClient): Promise<DailyStart> {
+  const { data, error } = await db.rpc("start_daily");
+  if (error) fail(error);
+  return data as DailyStart;
+}
+
 /** Host only: removes a player from the game. They can't rejoin with the same code. */
 export async function removePlayer(db: SupabaseClient, gameId: string, seat: number): Promise<void> {
   const { error } = await db.rpc("remove_player", { p_game_id: gameId, p_seat: seat });

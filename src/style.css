@@ -223,3 +223,27 @@ label { font-weight: 600; }
 /* host: remove a player */
 .score .remove { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--mute); font-size: 13px; text-decoration: underline; cursor: pointer; }
 .score .remove:hover { color: inherit; }
+
+/* daily puzzle */
+.daily-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  margin-bottom: 14px; padding: 14px 16px; border-radius: 12px; text-decoration: none; color: inherit;
+  background: var(--card); border: 2px solid var(--accent);
+}
+.daily-banner b { display: block; font-family: "Saira Condensed", sans-serif; font-size: 24px; line-height: 1.1; }
+.daily-banner.done { border-color: var(--line); }
+.daily-banner .btn { pointer-events: none; }
+.back { margin: 0 0 8px; font-size: 14px; }
+.daily-sub { margin: 0 0 12px; }
+.result .next { margin: 12px 0 0; opacity: 0.9; }
+.result .next a { color: #fff; }
+.stats { margin-top: 18px; }
+.stats h3 { margin: 16px 0 6px; font-size: 16px; }
+.stat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stat-tiles b { display: block; font-family: "Saira Condensed", sans-serif; font-size: 32px; line-height: 1; }
+.stat-tiles span { font-size: 13px; color: var(--mute); }
+.dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dist li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.dist li > span { width: 1em; text-align: right; }
+.dist i { display: block; min-width: 8%; background: var(--miss); color: var(--missink); border-radius: 4px; text-align: right; padding: 2px 6px; font-style: normal; }
+.dist li.mine i { background: var(--turf); color: #fff; }
