@@ -143,6 +143,7 @@ Player names, teams, positions, and numbers are facts and are fine to use. Stay 
 4. **Multiplayer:** create/join by code, live scoreboard, end-of-round reveal, play again, rejoin.
 5. **Polish:** expiry cleanup, empty and error states (bad code, game ended, network drop), share link and copy button, mobile testing.
 6. **Optional later:** daily puzzle mode, share-your-result emoji grid, stats.
+   - **To figure out: Wordle-style share.** After a round, a "Share" button copies a spoiler-free result to paste into a group text: guess count (like `4/8`), one row of colored squares per guess (🟩 match, 🟨 close, ⬜ miss across conf, div, team, pos, number), and the site link. Never include player names. Open questions: whether it suits multiplayer rounds as well as solo, and how it fits a daily puzzle mode if that gets built.
 
 Test multiplayer with two browser profiles (or one normal and one private window) to confirm one player never receives the secret or another player's guessed names before the reveal.
 

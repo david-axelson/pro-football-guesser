@@ -7,3 +7,4 @@ dist/
 supabase/.temp/
 data/players.json
 .DS_Store
+.claude/
