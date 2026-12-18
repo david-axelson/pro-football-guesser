@@ -1,9 +1,19 @@
 import type { Ctx } from "../ctx";
+import { friendsStrip, wireFriendsStrip } from "./friends";
 import type { Player } from "../data";
 import { boardHTML, LEGEND, revealSentence } from "../board";
 import { esc, wireSearch } from "../search";
 import { shareText, wireShareButton } from "../share";
-import { recordResult, stats, untilText } from "../daily-stats";
+import {
+  dailyPath,
+  loadHistory,
+  MODE_LABEL,
+  MODES,
+  recordResult,
+  stats,
+  untilText,
+  type DailyMode,
+} from "../daily-stats";
 import {
   endRound,
   getReveal,
@@ -15,13 +25,37 @@ import {
   type Reveal,
 } from "../game";
 
-/** The daily puzzle at /daily: the same secret for everyone today, one try each. */
+/** The daily mode this device last guessed in; the home page opens that one. */
+const LAST_MODE_KEY = "pfg.daily.mode";
+
+/**
+ * The daily puzzle at /daily (Easy) and /daily?mode=hard: the same secret for everyone
+ * today, one try at each.
+ */
 export function mountDaily(root: HTMLElement, ctx: Ctx) {
+  // /daily?mode=hard and /daily pick a mode; the home page opens the one you played last.
+  const asked = new URLSearchParams(location.search).get("mode");
+  const mode: DailyMode =
+    asked === "hard" || (location.pathname === "/" && !asked && localStorage.getItem(LAST_MODE_KEY) === "hard")
+      ? "hard"
+      : "easy";
   root.innerHTML = `
     <main class="wrap">
-      <p class="back"><a href="/" data-link>← Solo games and playing with friends</a></p>
-      <h2 class="solo-h" id="title">Daily puzzle</h2>
-      <p class="mute small daily-sub">Same player for everyone today. One try; a new puzzle every midnight Central.</p>
+      ${friendsStrip()}
+      <div class="daily-head">
+        <h2 class="solo-h" id="title">Daily puzzle</h2>
+        <nav class="modes" aria-label="Puzzle difficulty">
+          ${MODES.map(
+            (m) =>
+              `<a href="${dailyPath(m)}" data-link${m === mode ? ' aria-current="page"' : ""}>${MODE_LABEL[m]}</a>`,
+          ).join("")}
+        </nav>
+      </div>
+      <p class="mute small daily-sub">${
+        mode === "easy"
+          ? "A starting QB, RB, WR or TE."
+          : "Any starter except linemen on offense, kickers and punters: defense is in play."
+      } Same player for everyone today, one try. New puzzles every midnight Central.</p>
       <p class="notice" id="notice" role="alert" hidden></p>
       <div class="status">
         <div><span class="big" id="left">8</span> guesses left</div>
@@ -36,6 +70,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
       </div>
       <div class="grid" id="board" aria-live="polite"></div>
       ${LEGEND}
+      <p class="solo-link"><a href="/solo" data-link>Want more? Play unlimited solo games →</a></p>
       <div id="result" class="result" hidden></div>
       <section id="stats" class="card stats" hidden aria-labelledby="stats-h"></section>
     </main>`;
@@ -60,11 +95,11 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
   };
 
   function statsHTML() {
-    const s = stats();
+    const s = stats(loadHistory(mode));
     const top = Math.max(1, ...s.dist);
     const mine = S.over === "win" ? S.guesses.length : 0;
     return `
-      <h2 id="stats-h">Your daily stats</h2>
+      <h2 id="stats-h">Your ${MODE_LABEL[mode]} stats</h2>
       <div class="stat-tiles">
         <div><b>${s.played}</b><span>Played</span></div>
         <div><b>${s.winPct}%</b><span>Solved</span></div>
@@ -85,7 +120,10 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
 
   function render() {
     const p = S.puzzle;
+    const otherMode: DailyMode = mode === "easy" ? "hard" : "easy";
+    const other = { mode: otherMode, played: !!(p && loadHistory(otherMode)[p.day]) };
     $("title").textContent = p ? `Daily puzzle #${p.number}` : "Daily puzzle";
+    document.title = `Daily ${MODE_LABEL[mode]} · Pro Football Guesser`;
     $("left").textContent = String(S.maxGuesses - S.guesses.length);
     $("board").innerHTML = boardHTML(ctx, S.guesses, { max: S.maxGuesses, over: !!S.over, fresh: S.fresh });
 
@@ -107,7 +145,9 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
       result.innerHTML = `<h2>${heading}</h2><p>${revealSentence(ctx, S.reveal)}</p>
         <div class="result-actions">
           ${n ? `<button id="share" type="button">Share result</button>` : ""}
-          <a class="btn ghost-light" href="/" data-link>Play a solo game</a>
+          ${other.played
+            ? `<a class="btn ghost-light" href="/solo" data-link>Play a solo game</a>`
+            : `<a class="btn ghost-light" href="${dailyPath(other.mode)}" data-link>Try today's ${MODE_LABEL[other.mode]} puzzle</a>`}
         </div>
         <textarea id="share-text" class="share-text" readonly hidden aria-label="Your result, ready to copy"></textarea>
         <p class="next" id="next"></p>`;
@@ -118,7 +158,8 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
             solved: S.over === "win",
             max: S.maxGuesses,
             number: p.number,
-            url: `${location.origin}/daily`,
+            mode: MODE_LABEL[mode],
+            url: `${location.origin}${dailyPath(mode)}`,
           }),
         );
       }
@@ -152,7 +193,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
     if (!S.puzzle) return;
     S.over = kind;
     S.reveal = await getReveal(ctx.db, S.puzzle.game_id);
-    recordResult(S.puzzle.day, { number: S.puzzle.number, solved: kind === "win", guesses: S.guesses.length });
+    recordResult(mode, S.puzzle.day, { number: S.puzzle.number, solved: kind === "win", guesses: S.guesses.length });
   }
 
   async function guess(p: Player) {
@@ -162,6 +203,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
     say(null);
     try {
       const r = await submitGuess(ctx.db, S.puzzle.game_id, p.id);
+      localStorage.setItem(LAST_MODE_KEY, mode);
       S.guesses.push(r);
       S.fresh = r.guess_no;
       if (r.solved) await finish("win");
@@ -193,7 +235,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
   }
 
   async function open() {
-    const p = await startDaily(ctx.db);
+    const p = await startDaily(ctx.db, mode);
     const saved = await loadGame(ctx.db, p.game_id, ctx.uid);
     if (!saved) throw new Error("Couldn't load today's puzzle");
     S.puzzle = p;
@@ -209,7 +251,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
       S.over = kind;
       S.reveal = reveal;
       // Finished in another tab, or before this device kept stats: count it now.
-      recordResult(p.day, { number: p.number, solved: kind === "win", guesses: saved.guesses.length });
+      recordResult(mode, p.day, { number: p.number, solved: kind === "win", guesses: saved.guesses.length });
     }
   }
 
@@ -223,6 +265,7 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
     signal: ctx.signal,
   });
   $("give-btn").onclick = () => giveUp();
+  wireFriendsStrip(root, ctx);
 
   const touch = matchMedia("(pointer: coarse)").matches;
   render();

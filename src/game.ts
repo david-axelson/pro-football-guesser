@@ -194,11 +194,11 @@ export async function joinGame(db: SupabaseClient, code: string, nickname: strin
   return r.game_id;
 }
 
-export type DailyStart = { game_id: string; day: string; number: number; next_at: string };
+export type DailyStart = { game_id: string; day: string; mode: "easy" | "hard"; number: number; next_at: string };
 
-/** Opens (or reopens) today's daily puzzle for this player. */
-export async function startDaily(db: SupabaseClient): Promise<DailyStart> {
-  const { data, error } = await db.rpc("start_daily");
+/** Opens (or reopens) today's daily puzzle in a mode for this player. */
+export async function startDaily(db: SupabaseClient, mode: "easy" | "hard"): Promise<DailyStart> {
+  const { data, error } = await db.rpc("start_daily", { p_mode: mode });
   if (error) fail(error);
   return data as DailyStart;
 }

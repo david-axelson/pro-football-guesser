@@ -23,7 +23,7 @@ let base: Base | null = null;
 let current: AbortController | null = null;
 
 function go(path: string) {
-  if (path !== location.pathname) history.pushState(null, "", path);
+  if (path !== location.pathname + location.search) history.pushState(null, "", path);
   route();
 }
 
@@ -39,17 +39,16 @@ function route() {
   if (game) {
     document.title = `Game ${game[1].toUpperCase()} · Pro Football Guesser`;
     mountPlay(view, ctx, game[1]);
-  } else if (path === "/daily") {
-    document.title = "Daily puzzle · Pro Football Guesser";
-    mountDaily(view, ctx);
+  } else if (path === "/solo") {
+    document.title = "Solo game · Pro Football Guesser";
+    mountSolo(view, ctx);
   } else if (path === "/host") {
     document.title = "Host a game · Pro Football Guesser";
     mountHost(view, ctx);
   } else {
-    // The site opens straight into a solo game; /solo and unknown paths land here too.
-    if (path !== "/") history.replaceState(null, "", "/");
-    document.title = "Pro Football Guesser";
-    mountSolo(view, ctx);
+    // The site opens straight into today's daily puzzle; /daily and unknown paths land here too.
+    if (path !== "/" && path !== "/daily") history.replaceState(null, "", "/");
+    mountDaily(view, ctx);
   }
 }
 

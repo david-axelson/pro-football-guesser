@@ -1,29 +1,52 @@
 /**
  * Daily puzzle results kept on this device (no accounts), and the stats built from them.
+ * Easy and Hard are separate puzzles with separate stats and streaks.
  * A new phone or cleared browser data starts over, like most daily word games.
  */
 
-const HISTORY_KEY = "pfg.daily.history";
+export type DailyMode = "easy" | "hard";
+export const MODES: DailyMode[] = ["easy", "hard"];
+export const MODE_LABEL: Record<DailyMode, string> = { easy: "Easy", hard: "Hard" };
+
+const HISTORY_KEY = "pfg.daily.v2";
+const OLD_HISTORY_KEY = "pfg.daily.history"; // before Easy/Hard; those puzzles were Hard
 const FIRST_DAY = "2026-12-18"; // puzzle #1; must match public.daily_number()
 const ZONE = "America/Chicago"; // the day turns over at midnight Central, as on the server
 
 export type DayResult = { number: number; solved: boolean; guesses: number };
 type History = Record<string, DayResult>; // keyed by YYYY-MM-DD
+type AllHistory = Record<DailyMode, History>;
 
-export function loadHistory(): History {
+function loadAll(): AllHistory {
+  let all: AllHistory = { easy: {}, hard: {} };
   try {
-    const h = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "{}");
-    return h && typeof h === "object" ? h : {};
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "null");
+    if (raw && typeof raw === "object") all = { easy: raw.easy ?? {}, hard: raw.hard ?? {} };
   } catch {
-    return {};
+    /* start fresh */
   }
+  const old = localStorage.getItem(OLD_HISTORY_KEY);
+  if (old) {
+    try {
+      all.hard = { ...JSON.parse(old), ...all.hard };
+    } catch {
+      /* ignore */
+    }
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
+    localStorage.removeItem(OLD_HISTORY_KEY);
+  }
+  return all;
 }
 
-export function recordResult(day: string, r: DayResult) {
-  const h = loadHistory();
-  if (h[day]) return; // the first finish of a day counts
-  h[day] = r;
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+export function loadHistory(mode: DailyMode): History {
+  return loadAll()[mode];
+}
+
+export function recordResult(mode: DailyMode, day: string, r: DayResult) {
+  const all = loadAll();
+  if (all[mode][day]) return; // the first finish of a day counts
+  all[mode][day] = r;
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
 }
 
 /** Today's date in Central time, YYYY-MM-DD. The server decides on the daily page; this is for the banner. */
@@ -37,7 +60,7 @@ export function puzzleNumber(day: string): number {
   return dayNum(day) - dayNum(FIRST_DAY) + 1;
 }
 
-export function stats(h: History = loadHistory(), today = todayCentral()) {
+export function stats(h: History, today = todayCentral()) {
   const days = Object.keys(h).sort();
   const played = days.length;
   const wins = days.filter((d) => h[d].solved).length;
@@ -74,3 +97,5 @@ export function untilText(at: Date, now = new Date()): string {
   const h = Math.floor(mins / 60);
   return h ? `${h}h ${mins % 60}m` : `${mins}m`;
 }
+
+export const dailyPath = (mode: DailyMode) => (mode === "hard" ? "/daily?mode=hard" : "/daily");

@@ -351,7 +351,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         <section class="card narrow-card">
           <h2>${removed ? `You're no longer in game ${esc(code)}` : `Game ${esc(code)} has ended`}</h2>
           <p>${removed ? "The host removed you from this game." : "Games close 24 hours after the last guess."} Start a new one, or play solo.</p>
-          <p><a class="btn pri" href="/host" data-link>Host a new game</a> <a class="btn" href="/" data-link>Play solo</a></p>
+          <p><a class="btn pri" href="/host" data-link>Host a new game</a> <a class="btn" href="/solo" data-link>Play solo</a></p>
         </section>`;
     }
 
