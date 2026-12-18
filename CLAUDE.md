@@ -4,8 +4,8 @@ Multiplayer pro football player guessing game. Read `docs/BUILD_BRIEF.md` before
 
 ## Stack
 - Front end: Vite + TypeScript (vanilla or Preact), mobile-first
-- Backend: Supabase (Postgres, Realtime, anonymous auth, security-definer RPCs). Its own Supabase project (`pro-football-guesser`); tables live in `public`.
-- Hosting: Vercel, deploys from `main`
+- Backend: Supabase (Postgres, Realtime, anonymous auth, security-definer RPCs). Its own Supabase project (`pro-football-guesser`, ref `udjvygknvbqokdtrulpo`); tables live in `public`.
+- Hosting: Vercel, deploys from `main` (project `axelson-family/pro-football-guesser`, live at https://pro-football-guesser.vercel.app)
 - Data: nflverse via `scripts/build_players.py`, refreshed daily by `.github/workflows/refresh-players.yml`
 
 ## Rules that matter
