@@ -1,0 +1,38 @@
+name: Refresh player data
+
+on:
+  schedule:
+    # ~5am Central (GitHub cron is UTC). 11:07 UTC = 5:07am CST / 6:07am CDT.
+    - cron: "7 11 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and validate player list
+        # Exits non-zero (and writes nothing) if the sanity checks fail,
+        # so a bad scrape never replaces yesterday's data.
+        run: python scripts/build_players.py --out data/players.json
+
+      # TODO (milestone 2): upsert data/players.json into Supabase `players`
+      # using repo secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+      # Mark players missing from today's list as active = false (don't delete).
+      # - name: Upsert into Supabase
+      #   env:
+      #     SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      #     SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      #   run: python scripts/upsert_players.py data/players.json
+
+      - name: Keep the built file as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: players-json
+          path: data/players.json
+          retention-days: 7
