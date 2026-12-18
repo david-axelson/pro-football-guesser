@@ -21,7 +21,7 @@ The GitHub repo `david-axelson/pro-football-guesser` exists and is empty. These 
 | Area | Decision |
 | --- | --- |
 | Code | GitHub: `david-axelson/pro-football-guesser` (public) |
-| Backend | Supabase: Postgres, Realtime, anonymous auth, RPC functions. Uses David's existing personal Supabase project (shared with another app), with everything in a `pfg` schema. |
+| Backend | Supabase: Postgres, Realtime, anonymous auth, RPC functions. Its own project, `pro-football-guesser`. |
 | Hosting | Vercel, auto-deploys from `main` |
 | Name | "Pro Football Guesser". No "NFL" in the name, domain, or branding. |
 | Data | nflverse rosters + depth charts, refreshed daily by a GitHub Action |
@@ -77,12 +77,6 @@ The guessable list is always the full roster, whatever the difficulty.
 ---
 
 ## 4. Supabase design (suggested; adjust as needed)
-
-### Sharing the project with another app
-The game reuses an existing Supabase project that already runs another personal app. To keep them apart:
-- Create every table, view and function in a `pfg` schema, not `public`. The first migration creates the schema; add `pfg` to the project's exposed schemas (API settings) so the client can call it, and use `db: { schema: 'pfg' }` in the Supabase client.
-- Anonymous sign-ins are a project-wide setting. Before turning them on, check the other app's RLS policies don't treat "any signed-in user" (`authenticated`) as a real account; anonymous users get that role too (tell them apart with the `is_anonymous` JWT claim).
-- Migrations here must touch only `pfg`, so they never collide with the other app's migrations.
 
 ### Identity
 Use **Supabase anonymous sign-ins**, so every device gets an `auth.uid()` with no account. Nicknames live in `game_players`.
@@ -143,7 +137,7 @@ Player names, teams, positions, and numbers are facts and are fine to use. Stay 
 
 ## 7. Suggested milestones
 
-1. **Scaffold:** Vite + TS app, Vercel project, existing Supabase project linked via CLI, migrations folder, `.env.example`. Push and confirm Vercel deploys a hello page.
+1. **Scaffold:** Vite + TS app, Vercel project, Supabase project linked via CLI, migrations folder, `.env.example`. Push and confirm Vercel deploys a hello page.
 2. **Data:** `players` and `teams` tables plus the upsert step in the Action. Run it once manually and confirm about 2,000 rows.
 3. **Solo mode on the new stack:** port the prototype's search and board UI. Guesses go through `submit_guess` against a one-person game.
 4. **Multiplayer:** create/join by code, live scoreboard, end-of-round reveal, play again, rejoin.
