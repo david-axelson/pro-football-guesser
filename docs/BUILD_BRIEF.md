@@ -151,6 +151,8 @@ Test multiplayer with two browser profiles (or one normal and one private window
 
 ## 8. Open questions for David
 - Domain name? (Avoid "nfl" in it.)
-- Should the host be able to pick a player outside the chosen difficulty pool? (Prototype: yes, any player.)
-- Max players per game? (Suggest 12.)
-- Should the scoreboard hide guess colors until the round ends, for a more dramatic reveal? (Suggest showing colors live.)
+
+Built with the suggested defaults (milestone 4); change them if David decides otherwise:
+- Host can pick any active player, whatever the difficulty (`create_game` / `new_round`).
+- Max 12 people per game, host included (`max_players()` in the multiplayer migration).
+- Scoreboard colors show live during the round; guessed names stay hidden until the reveal.

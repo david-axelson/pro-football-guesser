@@ -11,14 +11,18 @@ export const norm = (s: string) =>
 export const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export type SearchIndex = { players: Player[]; text: string[] };
+export type SearchIndex = { players: Player[]; words: string[][] };
 
-/** Each player is searchable by name, team abbreviation, team name and position ("cowboys qb"). */
+/**
+ * Each player is searchable by name, team abbreviation, team name and position ("cowboys qb").
+ * Every typed word must match the start of one of those words, so "te" finds tight ends
+ * (and names like Terrell) but not the "te" inside "Winchester".
+ */
 export function buildIndex(players: Map<string, Player>, teams: Map<string, Team>): SearchIndex {
   const list = [...players.values()];
   return {
     players: list,
-    text: list.map((p) => norm(`${p.name} ${p.team} ${teams.get(p.team)?.name ?? ""} ${p.pos}`)),
+    words: list.map((p) => norm(`${p.name} ${p.team} ${teams.get(p.team)?.name ?? ""} ${p.pos}`).split(/\s+/)),
   };
 }
 
@@ -30,7 +34,8 @@ export function search(index: SearchIndex, query: string, exclude: Set<string>, 
   for (let i = 0; i < index.players.length; i++) {
     const p = index.players[i];
     if (exclude.has(p.id)) continue;
-    if (words.every((w) => index.text[i].includes(w))) hits.push(p);
+    const own = index.words[i];
+    if (words.every((w) => own.some((t) => t.startsWith(w)))) hits.push(p);
   }
   const starts = (p: Player) => (norm(p.name).startsWith(q) ? 0 : 1);
   // Starters first, then names that begin with what was typed, then alphabetical.
@@ -49,6 +54,7 @@ export function wireSearch(opts: {
   teams: () => Map<string, Team>;
   exclude: () => Set<string>;
   onPick: (p: Player) => void;
+  signal?: AbortSignal;
 }) {
   const { input, list } = opts;
   let hits: Player[] = [];
@@ -114,9 +120,13 @@ export function wireSearch(opts: {
     pick(hits.find((p) => p.id === li.dataset.id));
     input.focus();
   });
-  document.addEventListener("click", (e) => {
-    if (!(e.target as HTMLElement).closest(".search")) close();
-  });
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (!(e.target as HTMLElement).closest(".search")) close();
+    },
+    { signal: opts.signal },
+  );
 
   return { close };
 }

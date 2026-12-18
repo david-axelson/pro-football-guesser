@@ -94,3 +94,78 @@ export async function loadGame(
   if (gErr) return null;
   return { game: game as GameRow, guesses: guesses as GuessResult[] };
 }
+
+// ---------------------------------------------------------------- multiplayer
+
+export type BoardGuess = Omit<GuessResult, "player_id"> & { player_id: string | null };
+
+export type ScoreboardPlayer = {
+  uid: string;
+  me: boolean;
+  nickname: string;
+  is_host: boolean;
+  plays: boolean;
+  solved: boolean;
+  guesses: BoardGuess[];
+};
+
+export type Scoreboard = {
+  game: {
+    id: string;
+    code: string;
+    mode: "solo" | "multi";
+    status: "lobby" | "playing" | "finished";
+    round: number;
+    difficulty: Difficulty;
+    max_guesses: number;
+    is_host: boolean;
+  };
+  players: ScoreboardPlayer[];
+  reveal: Reveal | null;
+};
+
+export type SecretChoice = { difficulty: Difficulty; playerId: string | null; hostPlays: boolean };
+
+export async function createGame(
+  db: SupabaseClient,
+  nickname: string,
+  choice: SecretChoice,
+): Promise<{ game_id: string; code: string }> {
+  const { data, error } = await db.rpc("create_game", {
+    p_difficulty: choice.difficulty,
+    p_nickname: nickname,
+    p_player_id: choice.playerId,
+    p_host_plays: choice.hostPlays,
+  });
+  if (error) fail(error);
+  return data as { game_id: string; code: string };
+}
+
+export async function joinGame(db: SupabaseClient, code: string, nickname: string): Promise<string> {
+  const { data, error } = await db.rpc("join_game", { p_code: code, p_nickname: nickname });
+  if (error) fail(error);
+  return (data as { game_id: string }).game_id;
+}
+
+/** The game id if this device already belongs to the game with this code, else null. */
+export async function myGameForCode(db: SupabaseClient, code: string): Promise<string | null> {
+  const { data, error } = await db.rpc("my_game_for_code", { p_code: code });
+  if (error) fail(error);
+  return (data as string | null) ?? null;
+}
+
+export async function getScoreboard(db: SupabaseClient, gameId: string): Promise<Scoreboard> {
+  const { data, error } = await db.rpc("get_scoreboard", { p_game_id: gameId });
+  if (error) fail(error);
+  return data as Scoreboard;
+}
+
+export async function newRound(db: SupabaseClient, gameId: string, choice: SecretChoice): Promise<void> {
+  const { error } = await db.rpc("new_round", {
+    p_game_id: gameId,
+    p_difficulty: choice.difficulty,
+    p_player_id: choice.playerId,
+    p_host_plays: choice.hostPlays,
+  });
+  if (error) fail(error);
+}
