@@ -23,6 +23,7 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 import sys
 import urllib.request
 from collections import Counter
@@ -157,6 +158,14 @@ def check(data: dict) -> list[str]:
     starters = sum(1 for p in players if p["tier"] == 1)
     if starters < MIN_STARTERS:
         problems.append(f"only {starters} starters (expected >= {MIN_STARTERS}); depth charts may be stale")
+    # Content checks, so a tampered or broken download can't publish junk.
+    # The database enforces the same limits (players table check constraints).
+    bad_ids = [p["id"] for p in players if not re.fullmatch(r"00-\d{7}", str(p["id"]))]
+    if bad_ids:
+        problems.append(f"{len(bad_ids)} player ids not in the 00-1234567 form, e.g. {bad_ids[0]!r}")
+    long_text = [p["id"] for p in players if len(p["name"] or "") > 60 or len(p.get("college") or "") > 60]
+    if long_text:
+        problems.append(f"{len(long_text)} players with a name or college over 60 characters")
     ids = Counter(p["id"] for p in players)
     dupes = [i for i, n in ids.items() if n > 1]
     if dupes:
