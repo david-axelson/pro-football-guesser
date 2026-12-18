@@ -21,14 +21,12 @@ jobs:
         # so a bad scrape never replaces yesterday's data.
         run: python scripts/build_players.py --out data/players.json
 
-      # TODO (milestone 2): upsert data/players.json into Supabase `players`
-      # using repo secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
-      # Mark players missing from today's list as active = false (don't delete).
-      # - name: Upsert into Supabase
-      #   env:
-      #     SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      #     SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      #   run: python scripts/upsert_players.py data/players.json
+      # Upsert into Supabase `players`; players missing from today's list are marked inactive, not deleted.
+      - name: Upsert into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/upsert_players.py data/players.json
 
       - name: Keep the built file as an artifact
         uses: actions/upload-artifact@v4
