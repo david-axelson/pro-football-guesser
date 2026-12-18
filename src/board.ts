@@ -2,8 +2,13 @@ import type { Ctx } from "./ctx";
 import type { BoardGuess, GuessResult, Reveal } from "./game";
 import { esc } from "./search";
 
-export function tile(mark: string, big: string | number, small = "") {
-  return `<div class="tile ${mark}"><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}</div>`;
+const SAY: Record<string, string> = { hit: "match", near: "close", miss: "no match" };
+
+/** One colored tile. The color is also spelled out for screen readers. */
+export function tile(mark: string, big: string | number, small = "", what = "") {
+  return `<div class="tile ${mark}"><b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}<i class="sr-only">${esc(
+    [what, SAY[mark] ?? ""].filter(Boolean).join(": "),
+  )}</i></div>`;
 }
 
 /** One full row: the guessed player's name and five labelled tiles. */
@@ -19,11 +24,11 @@ export function guessRow(ctx: Ctx, g: BoardGuess, fresh = false) {
   const dir = g.num_dir === "up" ? "▲ higher" : g.num_dir === "down" ? "▼ lower" : "";
   return `<div class="row${fresh ? " fresh" : ""}">
     <div class="name"><b>${esc(p.name)}</b><small>${esc(t.name)}</small></div>
-    ${tile(g.conf, t.conference)}
-    ${tile(g.div, t.division, t.conference)}
-    ${tile(g.team, p.team)}
-    ${tile(g.pos, p.pos)}
-    ${tile(g.num, p.num, dir)}
+    ${tile(g.conf, t.conference, "", "conference")}
+    ${tile(g.div, t.division, t.conference, "division")}
+    ${tile(g.team, p.team, "", "team")}
+    ${tile(g.pos, p.pos, "", "position")}
+    ${tile(g.num, p.num, dir, "number")}
   </div>`;
 }
 
@@ -59,7 +64,11 @@ export function miniRows(guesses: Pick<GuessResult, "conf" | "div" | "team" | "p
   return guesses
     .map(
       (g) =>
-        `<div class="mini">${[g.conf, g.div, g.team, g.pos, g.num].map((m) => `<i class="${m}"></i>`).join("")}</div>`,
+        `<div class="mini" role="img" aria-label="${esc(
+          ["conference", "division", "team", "position", "number"]
+            .map((w, k) => `${w} ${SAY[[g.conf, g.div, g.team, g.pos, g.num][k]]}`)
+            .join(", "),
+        )}">${[g.conf, g.div, g.team, g.pos, g.num].map((m) => `<i class="${m}"></i>`).join("")}</div>`,
     )
     .join("");
 }

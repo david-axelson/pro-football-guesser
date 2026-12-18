@@ -69,7 +69,14 @@ async function start() {
     const [teams, players] = await Promise.all([loadTeams(supabase), loadPlayers(supabase)]);
     base = { db: supabase, uid, teams, players, index: buildIndex(players, teams) };
   } catch (e) {
-    boot.textContent = `Couldn't load the game: ${(e as Error).message}. Try refreshing.`;
+    boot.innerHTML = "";
+    boot.append(`Couldn't load the game. ${(e as Error).message} `);
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "pri";
+    retry.textContent = "Try again";
+    retry.onclick = () => location.reload();
+    boot.append(retry);
     return;
   }
   route();

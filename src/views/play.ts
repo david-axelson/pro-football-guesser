@@ -9,6 +9,7 @@ import {
   myGameForCode,
   newRound,
   submitGuess,
+  GameError,
   type Scoreboard,
   type ScoreboardPlayer,
 } from "../game";
@@ -47,8 +48,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
       await navigator.clipboard.writeText(link);
       $("#share").textContent = "Link copied";
       setTimeout(() => ($("#share").textContent = "Copy invite link"), 2000);
-    } catch {
-      /* share sheet closed, or clipboard blocked: nothing to do */
+    } catch (e) {
+      // Share sheet closed: nothing to do. Clipboard blocked: show the link to copy by hand.
+      if ((e as Error).name !== "AbortError") say(`Copy this link to invite friends: ${link}`);
     }
   };
 
@@ -239,7 +241,16 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         say(null);
         render();
       } catch (e) {
-        say(`Lost touch with the game: ${(e as Error).message}. Retrying…`);
+        if (e instanceof GameError && e.kind === "gone") {
+          stop();
+          gone();
+          return;
+        }
+        say(
+          e instanceof GameError && e.kind === "network"
+            ? "Can't reach the game right now. It will catch up as soon as your connection is back."
+            : `Something went wrong loading the game: ${(e as Error).message}. Retrying…`,
+        );
       } finally {
         loading = false;
         if (again) {
@@ -288,10 +299,32 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
     const timer = setInterval(refresh, POLL_MS);
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible, { signal: ctx.signal });
-    ctx.signal.addEventListener("abort", () => {
+    window.addEventListener(
+      "offline",
+      () => say("You're offline. The game will catch up when you're back online."),
+      { signal: ctx.signal },
+    );
+    window.addEventListener("online", () => refresh(), { signal: ctx.signal });
+    let stopped = false;
+    function stop() {
+      if (stopped) return;
+      stopped = true;
       clearInterval(timer);
       ctx.db.removeChannel(channel);
-    });
+    }
+    ctx.signal.addEventListener("abort", stop);
+
+    /** The game was ended and cleaned up, or expired: say so and offer a way out. */
+    function gone() {
+      if (localStorage.getItem(LAST_GAME_KEY) === code) localStorage.removeItem(LAST_GAME_KEY);
+      say(null);
+      $("#stage").innerHTML = `
+        <section class="card narrow-card">
+          <h2>Game ${esc(code)} has ended</h2>
+          <p>Games close 24 hours after the last guess. Start a new one, or play solo.</p>
+          <p><a class="btn pri" href="/host" data-link>Host a new game</a> <a class="btn" href="/" data-link>Play solo</a></p>
+        </section>`;
+    }
 
     refresh().then(() => {
       if (!input.closest("[hidden]")) input.focus();
@@ -307,8 +340,14 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         localStorage.setItem(LAST_GAME_KEY, code);
         startGame(id);
       } else {
+        // Not in this game (or it has expired): drop a stale "Back to game" link, then offer to join.
+        if (localStorage.getItem(LAST_GAME_KEY) === code) localStorage.removeItem(LAST_GAME_KEY);
         showJoin();
       }
     })
-    .catch((e) => say((e as Error).message));
+    .catch((e) => {
+      say((e as Error).message);
+      $("#stage").innerHTML = `<p><button class="pri" type="button" id="retry">Try again</button></p>`;
+      $("#retry").onclick = () => ctx.go(location.pathname);
+    });
 }

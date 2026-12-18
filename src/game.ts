@@ -35,18 +35,54 @@ export type Reveal = {
   college: string | null;
 };
 
-/** Makes sure this device has a Supabase session (anonymous: no account needed). */
+/**
+ * Makes sure this device has a working Supabase session (anonymous: no account needed).
+ * A stored session can outlive its user (anonymous users unseen for 30 days are cleaned up),
+ * so it's checked with the server and replaced if it no longer works.
+ */
 export async function ensureSession(db: SupabaseClient): Promise<string> {
   const { data } = await db.auth.getSession();
-  if (data.session) return data.session.user.id;
+  if (data.session) {
+    const { data: user, error } = await db.auth.getUser();
+    if (!error && user.user) return user.user.id;
+    if (error && isNetworkError(error)) throw new GameError(OFFLINE, "network");
+    await db.auth.signOut({ scope: "local" });
+  }
   const { data: signedIn, error } = await db.auth.signInAnonymously();
-  if (error || !signedIn.user) throw error ?? new Error("Couldn't start a session");
+  if (error || !signedIn.user) {
+    throw error && isNetworkError(error) ? new GameError(OFFLINE, "network") : (error ?? new Error("Couldn't start a session"));
+  }
   return signedIn.user.id;
 }
 
+export const OFFLINE = "Couldn't reach the game server. Check your connection and try again.";
+
+/** An error with a sentence for the player, plus a kind the screens can act on. */
+export class GameError extends Error {
+  constructor(
+    message: string,
+    /** "gone": the game ended or expired, or you're not in it. "network": couldn't reach the server. */
+    public kind: "gone" | "network" | "other" = "other",
+  ) {
+    super(message);
+  }
+}
+
+function isNetworkError(e: { message?: string; name?: string; status?: number }) {
+  return (
+    !navigator.onLine ||
+    /failed to fetch|network|load failed|fetch failed/i.test(e.message ?? "") ||
+    e.name === "AuthRetryableFetchError"
+  );
+}
+
 /** Turns a database error into a sentence for the player. */
-function fail(error: { message: string }): never {
-  throw new Error(error.message);
+function fail(error: { message: string; code?: string }): never {
+  if (isNetworkError(error)) throw new GameError(OFFLINE, "network");
+  if (error.code === "42501" && /not in this game/i.test(error.message)) {
+    throw new GameError("This game has ended or expired.", "gone");
+  }
+  throw new GameError(error.message);
 }
 
 export async function createSoloGame(db: SupabaseClient, difficulty: Difficulty): Promise<string> {
