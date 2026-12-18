@@ -61,8 +61,11 @@ export const OFFLINE = "Couldn't reach the game server. Check your connection an
 export class GameError extends Error {
   constructor(
     message: string,
-    /** "gone": the game ended or expired, or you're not in it. "network": couldn't reach the server. */
-    public kind: "gone" | "network" | "other" = "other",
+    /**
+     * "gone": the game ended or expired, or you're not in it. "removed": the host removed you.
+     * "network": couldn't reach the server.
+     */
+    public kind: "gone" | "removed" | "network" | "other" = "other",
   ) {
     super(message);
   }
@@ -79,6 +82,9 @@ function isNetworkError(e: { message?: string; name?: string; status?: number })
 /** Turns a database error into a sentence for the player. */
 function fail(error: { message: string; code?: string }): never {
   if (isNetworkError(error)) throw new GameError(OFFLINE, "network");
+  if (error.code === "42501" && /removed you/i.test(error.message)) {
+    throw new GameError("The host removed you from this game.", "removed");
+  }
   if (error.code === "42501" && /not in this game/i.test(error.message)) {
     throw new GameError("This game has ended or expired.", "gone");
   }
@@ -136,6 +142,8 @@ export async function loadGame(
 export type BoardGuess = Omit<GuessResult, "player_id"> & { player_id: string | null };
 
 export type ScoreboardPlayer = {
+  /** A per-game handle for this member, used by the host to remove them. */
+  seat: number;
   me: boolean;
   nickname: string;
   is_host: boolean;
@@ -184,6 +192,12 @@ export async function joinGame(db: SupabaseClient, code: string, nickname: strin
     throw new GameError("No game with that code. Check the letters, or ask the host for a new one.", "gone");
   }
   return r.game_id;
+}
+
+/** Host only: removes a player from the game. They can't rejoin with the same code. */
+export async function removePlayer(db: SupabaseClient, gameId: string, seat: number): Promise<void> {
+  const { error } = await db.rpc("remove_player", { p_game_id: gameId, p_seat: seat });
+  if (error) fail(error);
 }
 
 /** The game id if this device already belongs to the game with this code, else null. */

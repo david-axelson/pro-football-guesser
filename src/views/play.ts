@@ -4,6 +4,7 @@ import { boardHTML, LEGEND, miniRows, revealSentence } from "../board";
 import { esc, wireSearch } from "../search";
 import {
   endRound,
+  removePlayer,
   getScoreboard,
   joinGame,
   myGameForCode,
@@ -153,6 +154,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         <div class="who"><b>${esc(p.nickname)}</b>${tags ? ` <small>(${tags})</small>` : ""}<span class="state">${esc(state)}</span></div>
         <div class="minis">${miniRows(p.guesses)}</div>
         ${named}
+        ${sb!.game.is_host && !p.me ? `<button class="remove" type="button" data-seat="${Number(p.seat)}" data-nick="${esc(p.nickname)}">Remove</button>` : ""}
       </li>`;
     }
 
@@ -211,6 +213,19 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
 
       // scoreboard
       $("#scores").innerHTML = sb.players.map(playerLine).join("");
+      for (const b of $("#scores").querySelectorAll<HTMLButtonElement>("button.remove")) {
+        b.onclick = async () => {
+          if (!confirm(`Remove ${b.dataset.nick} from this game? They won't be able to rejoin with this code.`)) return;
+          b.disabled = true;
+          try {
+            await removePlayer(ctx.db, gameId, Number(b.dataset.seat));
+            refresh();
+          } catch (e) {
+            say((e as Error).message);
+            b.disabled = false;
+          }
+        };
+      }
 
       // host controls
       const host = $("#host");
@@ -255,9 +270,9 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         say(null);
         render();
       } catch (e) {
-        if (e instanceof GameError && e.kind === "gone") {
+        if (e instanceof GameError && (e.kind === "gone" || e.kind === "removed")) {
           stop();
-          gone();
+          gone(e.kind === "removed");
           return;
         }
         say(
@@ -328,14 +343,14 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
     }
     ctx.signal.addEventListener("abort", stop);
 
-    /** The game was ended and cleaned up, or expired: say so and offer a way out. */
-    function gone() {
+    /** The game ended or expired, or the host removed you: say so and offer a way out. */
+    function gone(removed = false) {
       if (localStorage.getItem(LAST_GAME_KEY) === code) localStorage.removeItem(LAST_GAME_KEY);
       say(null);
       $("#stage").innerHTML = `
         <section class="card narrow-card">
-          <h2>Game ${esc(code)} has ended</h2>
-          <p>Games close 24 hours after the last guess. Start a new one, or play solo.</p>
+          <h2>${removed ? `You're no longer in game ${esc(code)}` : `Game ${esc(code)} has ended`}</h2>
+          <p>${removed ? "The host removed you from this game." : "Games close 24 hours after the last guess."} Start a new one, or play solo.</p>
           <p><a class="btn pri" href="/host" data-link>Host a new game</a> <a class="btn" href="/" data-link>Play solo</a></p>
         </section>`;
     }

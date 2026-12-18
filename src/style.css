@@ -219,3 +219,7 @@ label { font-weight: 600; }
   font: 16px/1.35 ui-monospace, monospace; border-radius: 8px; border: 0; resize: none;
 }
 .share-text[hidden] { display: none; }
+
+/* host: remove a player */
+.score .remove { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--mute); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.score .remove:hover { color: inherit; }
