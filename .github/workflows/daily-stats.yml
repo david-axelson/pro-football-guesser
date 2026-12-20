@@ -36,11 +36,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          n=$(gh issue list --state open --search 'in:title "Daily stats"' --json number,title \
+          # A plain listing, not search: search lags behind newly created issues.
+          n=$(gh issue list --state open --limit 200 --json number,title \
                 --jq '[.[] | select(.title == "Daily stats")][0].number // empty')
           if [ -z "$n" ]; then
-            gh issue create --title "Daily stats" --body "Each morning's usage summary is posted here as a comment."
-            n=$(gh issue list --state open --search 'in:title "Daily stats"' --json number,title \
-                  --jq '[.[] | select(.title == "Daily stats")][0].number')
+            url=$(gh issue create --title "Daily stats" --body "Each morning's usage summary is posted here as a comment.")
+            n=${url##*/}
           fi
           gh issue comment "$n" --body-file report.md
