@@ -1,18 +1,8 @@
 import { DIFF_KEY, type Ctx } from "../ctx";
 import type { Player } from "../data";
 import { boardHTML, LEGEND, revealSentence } from "../board";
-import { esc, wireSearch } from "../search";
-import { friendsStrip, wireFriendsStrip } from "./friends";
+import { wireSearch } from "../search";
 import { shareText, wireShareButton } from "../share";
-import {
-  loadHistory,
-  MODE_LABEL,
-  puzzleNumber,
-  stats,
-  todayCentral,
-  type DailyMode,
-  type DayResult,
-} from "../daily-stats";
 import {
   createSoloGame,
   endRound,
@@ -30,8 +20,6 @@ const GAME_KEY = "pfg.solo.game";
 export function mountSolo(root: HTMLElement, ctx: Ctx) {
   root.innerHTML = `
     <main class="wrap">
-      ${dailyBanner()}
-      ${friendsStrip()}
       <h2 class="solo-h">Solo game</h2>
       <div class="bar solo-bar">
         <label for="diff">Secret player from</label>
@@ -211,7 +199,6 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
   // On phones, don't pop the keyboard open on arrival; it would cover the page.
   const touch = matchMedia("(pointer: coarse)").matches;
   diffSel.value = localStorage.getItem(DIFF_KEY) ?? "medium";
-  wireFriendsStrip(root, ctx);
   wireSearch({
     input,
     list: $<HTMLUListElement>("sugg"),
@@ -238,32 +225,4 @@ export function mountSolo(root: HTMLElement, ctx: Ctx) {
         newGame(!touch);
       }
     });
-}
-
-/** The daily puzzles' entry point at the top of the home page: play them, or how today went. */
-function dailyBanner(): string {
-  const day = todayCentral();
-  const n = puzzleNumber(day);
-  const easy = loadHistory("easy")[day];
-  const hard = loadHistory("hard")[day];
-  const how = (m: DailyMode, r?: DayResult) => {
-    if (!r) return "";
-    const streak = stats(loadHistory(m)).current;
-    return `${MODE_LABEL[m]}: ${r.solved ? `solved in ${r.guesses}` : "not solved"}${streak > 1 ? ` (${streak}-day streak)` : ""}`;
-  };
-  if (!easy && !hard) {
-    return `<div class="daily-banner">
-      <span><b>Daily puzzle #${n}</b> Same player for everyone today</span>
-      <span class="daily-actions"><a class="btn pri" href="/daily" data-link>Play today's puzzle</a>
-      <a class="hard-link" href="/daily?mode=hard" data-link>or try Hard</a></span></div>`;
-  }
-  const lines = [how("easy", easy), how("hard", hard)].filter(Boolean).join(" · ");
-  const next = !easy
-    ? `<a class="btn pri" href="/daily" data-link>Play Easy</a>`
-    : !hard
-      ? `<a class="btn" href="/daily?mode=hard" data-link>Try Hard</a>`
-      : `<a class="btn" href="/daily" data-link>See stats</a>`;
-  return `<div class="daily-banner${easy && hard ? " done" : ""}">
-      <span><b>Daily puzzle #${n}</b> ${esc(lines)}</span>
-      <span class="daily-actions">${next}</span></div>`;
 }

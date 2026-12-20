@@ -67,7 +67,7 @@ export function mountPlay(root: HTMLElement, ctx: Ctx, code: string) {
         <input id="nick" type="text" maxlength="20" autocomplete="nickname" value="${esc(nick)}">
         <p class="notice" id="join-err" role="alert" ${error ? "" : "hidden"}>${esc(error ?? "")}</p>
         <button class="pri" type="submit">Join</button>
-        <p class="mute"><a href="/" data-link>Wrong code? Go back</a></p>
+        <p class="mute"><a href="/friends" data-link>Wrong code? Go back</a></p>
       </form>`;
     const input = $<HTMLInputElement>("#nick");
     input.focus();

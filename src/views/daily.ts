@@ -1,5 +1,5 @@
 import type { Ctx } from "../ctx";
-import { friendsStrip, wireFriendsStrip } from "./friends";
+import { LAST_MODE_KEY } from "./home";
 import type { Player } from "../data";
 import { boardHTML, LEGEND, revealSentence } from "../board";
 import { esc, wireSearch } from "../search";
@@ -25,23 +25,15 @@ import {
   type Reveal,
 } from "../game";
 
-/** The daily mode this device last guessed in; the home page opens that one. */
-const LAST_MODE_KEY = "pfg.daily.mode";
-
 /**
  * The daily puzzle at /daily (Easy) and /daily?mode=hard: the same secret for everyone
  * today, one try at each.
  */
 export function mountDaily(root: HTMLElement, ctx: Ctx) {
-  // /daily?mode=hard and /daily pick a mode; the home page opens the one you played last.
-  const asked = new URLSearchParams(location.search).get("mode");
-  const mode: DailyMode =
-    asked === "hard" || (location.pathname === "/" && !asked && localStorage.getItem(LAST_MODE_KEY) === "hard")
-      ? "hard"
-      : "easy";
+  // /daily is Easy and /daily?mode=hard is Hard; the home menu links to the one to play.
+  const mode: DailyMode = new URLSearchParams(location.search).get("mode") === "hard" ? "hard" : "easy";
   root.innerHTML = `
     <main class="wrap">
-      ${friendsStrip()}
       <div class="daily-head">
         <h2 class="solo-h" id="title">Daily puzzle</h2>
         <nav class="modes" aria-label="Puzzle difficulty">
@@ -70,7 +62,6 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
       </div>
       <div class="grid" id="board" aria-live="polite"></div>
       ${LEGEND}
-      <p class="solo-link"><a href="/solo" data-link>Want more? Play unlimited solo games →</a></p>
       <div id="result" class="result" hidden></div>
       <section id="stats" class="card stats" hidden aria-labelledby="stats-h"></section>
     </main>`;
@@ -265,7 +256,6 @@ export function mountDaily(root: HTMLElement, ctx: Ctx) {
     signal: ctx.signal,
   });
   $("give-btn").onclick = () => giveUp();
-  wireFriendsStrip(root, ctx);
 
   const touch = matchMedia("(pointer: coarse)").matches;
   render();
